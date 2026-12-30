@@ -1,0 +1,35 @@
+// Note: Prisma schema for PostgreSQL database.
+// Important: The User model defines both a primary key (id) and a dedicated unique index on email.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  unverified
+  active
+  blocked
+}
+
+model User {
+  id                String     @id @default(cuid())
+  name              String
+  email             String
+  passwordHash      String     @map("password_hash")
+  status            UserStatus @default(unverified)
+  confirmationToken String?    @map("confirmation_token")
+  lastLoginAt       DateTime?  @map("last_login_at")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  // Nota bene: This creates a dedicated UNIQUE INDEX in PostgreSQL (separate from the primary key)
+  // to guarantee email uniqueness at the storage level even under concurrent inserts.
+  @@unique([email], map: "users_email_unique_idx")
+  @@index([lastLoginAt(sort: Desc)], map: "users_last_login_idx")
+  @@map("users")
+}
